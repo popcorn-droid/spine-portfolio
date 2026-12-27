@@ -1,30 +1,33 @@
-name: Unpack site bundle
-
+name: Publish portfolio bundle
 on:
   push:
     paths:
+      - bundle-a.zip
+      - bundle-b.zip
       - site.zip
   workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
-  unpack:
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract bundle
-        run: unzip -o site.zip -d .
-      - name: Commit extracted files
+      - name: Extract bundles
         run: |
           rm -f site.zip
+          for f in bundle-a.zip bundle-b.zip; do
+            if [ -f "$f" ]; then unzip -o "$f" -d .; fi
+          done
+      - name: Commit extracted files
+        run: |
+          rm -f bundle-a.zip bundle-b.zip site.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
             echo "nothing to commit"
           else
-            git commit -m "chore: unpack site bundle [skip ci]"
+            git commit -m "chore: publish portfolio bundle [skip ci]"
             git push
           fi

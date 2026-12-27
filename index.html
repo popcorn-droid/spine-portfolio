@@ -8,8 +8,8 @@
 
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Oswald:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
 <!-- Spine 网页播放器：版本号（4.2.x）需与你 Spine 编辑器的导出版本主版本一致 -->
-<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@esotericsoftware/spine-player@4.2.72/dist/spine-player.css">
-<script src="https://fastly.jsdelivr.net/npm/@esotericsoftware/spine-player@4.2.72/dist/iife/spine-player.js"></script>
+<link rel="stylesheet" href="vendor/spine-player.css">
+<script src="vendor/spine-player.js"></script>
 
 <style>
 /* ============================================================
@@ -558,6 +558,36 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
   .reveal{opacity:1;transform:none;transition:none;}
   .eyebrow .pulse{animation:none;}
 }
+/* ---------- 多骨架 / 分层场景 ---------- */
+.layers-block{margin-top:clamp(44px,6vw,74px);}
+.layers-head{display:flex;align-items:flex-end;gap:18px;margin-bottom:20px;}
+.layers-head h3{
+  margin:0;font-family:var(--font-en);font-weight:600;font-size:clamp(20px,2.4vw,26px);
+  letter-spacing:.04em;color:var(--fg);
+}
+.layers-head p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.75;max-width:60ch;}
+.layers-head .layers-rule{flex:1;height:1px;background:var(--line);margin-bottom:8px;}
+.layer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.layer-card{
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;
+  background:linear-gradient(180deg,#0c1017,#070a0e);
+}
+.layer-card .card-stage{aspect-ratio:4 / 3;}
+.layer-tag{
+  position:absolute;left:12px;top:10px;z-index:3;
+  font-family:var(--font-en);font-weight:600;font-size:10px;letter-spacing:.18em;
+  color:var(--gold);text-transform:uppercase;
+}
+.layer-meta{padding:9px 12px 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+.layer-meta b{font-size:13px;font-weight:500;color:var(--fg);}
+.layer-meta span{font-size:11px;color:var(--muted-2);font-family:var(--font-en);letter-spacing:.08em;}
+.contact-meta .copy-row{cursor:pointer;transition:color .2s var(--ease);}
+.contact-meta .copy-row:hover{color:var(--gold-2);}
+@media (max-width:980px){
+  .layer-grid{grid-template-columns:repeat(2,1fr);}
+  .layers-head{flex-direction:column;align-items:flex-start;gap:8px;}
+  .layers-head .layers-rule{display:none;}
+}
 </style>
 </head>
 <body>
@@ -664,14 +694,27 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 
       <div class="works-intro reveal">
         <p>
-          四套骨架，全部<strong>可直接交互</strong>：点动画名切换动作，播放暂停，0.5× / 1× / 2× 变速。
-          页面里跑的是 <strong>Spine 运行时</strong>本身，所以每一帧都是原始骨骼数据在实时计算。
+          六套骨架，全部<strong>可直接交互</strong>：点动画名切换动作，播放暂停，0.5× / 1× / 2× 变速。
+          页面里跑的是 <strong>Spine 运行时</strong>本身，所以每一帧都是原始骨骼数据在实时计算 ——
+          从待机到必杀、从受击到死亡，都是项目里的原动画。
         </p>
-        <!-- 提示：换成你自己的作品后，这段可以删掉 -->
-        <p class="works-note">当前展示为 Spine 官方示例骨架，用于说明交互形式；替换成项目导出文件即可正式上线。</p>
       </div>
 
       <div class="works-grid" id="worksGrid"></div>
+
+      <!-- ================= 多骨架 / 分层场景 ================= -->
+      <div class="layers-block reveal">
+        <div class="layers-head">
+          <h3>Multi-Skeleton · 分层的场景</h3>
+          <p>
+            一个工程里塞多个骨架、最后合成一条片子，是买量项目最常见的做法。
+            这套夜景拆成了 9 个骨架层（建筑、倒影、夜船、拱桥、月亮、喷泉……），每层各自打动画、各自导出，
+            在编辑器里对位后合成整场。下面这四层就是从那套工程里单独拆出来实时跑的。
+          </p>
+          <div class="layers-rule"></div>
+        </div>
+        <div class="layer-grid" id="layerGrid"></div>
+      </div>
     </div>
   </section>
 
@@ -753,7 +796,9 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
         </div>
         <div class="contact-meta">
           <a id="emailMeta" href="#"><i>◆</i><span id="emailText">—</span></a>
-          <span><i>◆</i>微信 / WeChat：<b id="wechatText">—</b></span>
+          <span class="copy-row" data-copy="wechat" title="点击复制"><i>◆</i>微信 / WeChat：<b id="wechatText">—</b></span>
+          <span class="copy-row" data-copy="qq" title="点击复制"><i>◆</i>QQ：<b id="qqText">—</b></span>
+          <span class="copy-row" data-copy="phone" title="点击复制"><i>◆</i>电话：<b id="phoneText">—</b></span>
         </div>
       </div>
 
@@ -775,19 +820,22 @@ button{font-family:inherit;cursor:pointer;border:none;background:none;color:inhe
 
 const PROFILE = {
   brand: 'SPINE.FOLIO',
-  email: 'your@email.com',       // ← 改成你的邮箱
-  wechat: 'your_wechat',         // ← 改成你的微信号
+  email: '18603553033@163.com',
+  wechat: 'popcorn0129',
+  qq: '1207635933',
+  phone: '18603553033',
   footer: '© 2026 SPINE.FOLIO',
   about: [
-    '我是做 2D 骨骼动画的。日常在 Spine 里和骨骼、网格、权重打交道，产出游戏内的角色演出、战斗动作和界面动效。',
+    '我做 Spine 2D 骨骼动画：角色演出、战斗打击、道具与 UI 动效，也做买量素材里那种「一屏多个骨架」的合成场景。',
     '比起堆关键帧，我更在意节奏和重量：一个起手的预备、命中的停顿、收尾的余震，决定了动作是「在动」还是「活着」。',
-    '也写一点网页和工具，让作品能被直接看见 —— 比如你现在正在拖的这几个骨架。'
+    '这个页面里的每个骨架都是实时跑的 —— 不是录屏。切动作、改倍速、暂停看关键帧，看到的都是项目里的原始骨骼数据。'
   ],
   skills: [
     { name: 'Spine · 骨骼绑定与蒙皮', value: 95 },
     { name: '网格变形与权重', value: 88 },
-    { name: '节奏与打击感设计', value: 90 },
-    { name: 'After Effects · 合成与特效', value: 82 },
+    { name: '节奏与打击感设计', value: 92 },
+    { name: '多骨架场景合成', value: 86 },
+    { name: 'After Effects · 合成与特效', value: 80 },
     { name: 'Photoshop · 分层与补图', value: 85 },
     { name: 'Unity · 动画接入', value: 72 }
   ]
@@ -796,58 +844,100 @@ const PROFILE = {
 /* ----------------------------------------------------------------
    2. 作品列表 —— 换成自己的素材只需要改这里的 URL
    ----------------------------------------------------------------
+   路径都是相对站点根目录的，例如 assets/king/zhengfuwang.json
    导出方式（Spine 编辑器）：
      Export → JSON → 勾选 Texture atlas: Pack
      得到 xxx.json + xxx.atlas + xxx.png 三个文件
-   把三个文件上传到任意支持跨域(CORS)的托管位置，
-   保持 json / atlas / png 在同一个目录下，然后填：
-     skeleton: 'xxx.json 的地址'
-     atlas:    'xxx.atlas 的地址'   （png 由 atlas 自动按同目录加载）
-   注意：运行时版本（下面 SPINE_VERSION）要和导出版本的大版本一致。
+   json / atlas / png 必须在同一个目录下，运行时按 atlas 里的文件名找贴图。
    ---------------------------------------------------------------- */
-
-const ASSET_BASE    = 'https://esotericsoftware.com/files/examples/4.2';   // 演示素材目录（换成你自己的托管地址）
 
 const WORKS = [
   {
-    title: 'Raptor',
-    cn: '猛龙 · 战斗演出',
-    tags: ['网格变形', '二次动作', '口腔表情'],
-    skeleton: ASSET_BASE + '/raptor/export/raptor-pro.json',
-    atlas:    ASSET_BASE + '/raptor/export/raptor-pma.atlas',
-    animation: 'roar'
+    title: 'Thunder Mage',
+    cn: '雷霆法师 · 暗黑法系',
+    tags: ['攻击 · 受击 · 起手', '138 骨骼', '兜帽长袍'],
+    skeleton: 'assets/leiting/20195_leitingfashi.json',
+    atlas:    'assets/leiting/20195_leitingfashi.atlas',
+    animation: 'idle'
   },
   {
-    title: 'Mix & Match',
-    cn: '换装角色 · 皮肤系统',
-    tags: ['换装组合', '部件动画', '表情'],
-    skeleton: ASSET_BASE + '/mix-and-match/export/mix-and-match-pro.json',
-    atlas:    ASSET_BASE + '/mix-and-match/export/mix-and-match-pma.atlas',
-    animation: 'idle',
-    skin: 'full-skins/boy'
+    title: 'Snow Maiden',
+    cn: '雪女 · 冰系法师',
+    tags: ['法术起手', '攻击 ×2 · 受击 ×2', '243 骨骼'],
+    skeleton: 'assets/snowmaid/xierde.json',
+    atlas:    'assets/snowmaid/xierde.atlas',
+    animation: 'attack1'
   },
   {
-    title: 'Coin',
-    cn: '金币 · UI 道具动效',
-    tags: ['循环动效', '道具旋转', '挤压拉伸'],
-    skeleton: ASSET_BASE + '/coin/export/coin-pro.json',
-    atlas:    ASSET_BASE + '/coin/export/coin-pma.atlas',
+    title: 'Sword Boy',
+    cn: '仙侠剑客 · 战斗全集',
+    tags: ['9 段动作', '普攻 ×3 · 技能 ×2', '移动 · 受击 · 死亡'],
+    skeleton: 'assets/swordboy/xiaonanhai.json',
+    atlas:    'assets/swordboy/xiaonanhai.atlas',
+    animation: 'attack_1'
+  },
+  {
+    title: 'Sword Girl',
+    cn: '仙侠剑姬 · 战斗全集',
+    tags: ['9 段动作', '剑气特效', '待机 · 移动 · 死亡'],
+    skeleton: 'assets/swordgirl/xiaonvhai.json',
+    atlas:    'assets/swordgirl/xiaonvhai.atlas',
+    animation: 'skill_1'
+  },
+  {
+    title: 'Forest Crew',
+    cn: '林间小队 · 整场合成',
+    tags: ['多骨架合成场景', '119 骨骼', '待机 · 开场'],
+    skeleton: 'assets/canada/all.json',
+    atlas:    'assets/canada/all.atlas',
+    animation: 'loop'
+  },
+  {
+    title: 'City Square',
+    cn: '城市广场 · 整场合成',
+    tags: ['多骨架合成场景', '165 骨骼', '待机 · 开场'],
+    skeleton: 'assets/usa/meiguo830jues.json',
+    atlas:    'assets/usa/meiguo830jues.atlas',
+    animation: 'loop'
+  }
+];
+
+/* 多骨架 · 分层场景（同一套夜景工程里拆出来的骨架层） */
+const LAYERS = [
+  {
+    layer: 'Layer 01',
+    title: '建筑 · 倒影',
+    skeleton: 'assets/denmark/item_1_1.json',
+    atlas:    'assets/denmark/item_1_1.atlas',
+    animation: 'loop'
+  },
+  {
+    layer: 'Layer 02',
+    title: '夜航 · 小船',
+    skeleton: 'assets/denmark/item_2_1.json',
+    atlas:    'assets/denmark/item_2_1.atlas',
+    animation: 'loop'
+  },
+  {
+    layer: 'Layer 03',
+    title: '拱桥 · 远岸',
+    skeleton: 'assets/denmark/item_3_1.json',
+    atlas:    'assets/denmark/item_3_1.atlas',
     animation: 'animation'
   },
   {
-    title: 'Owl',
-    cn: '飞禽 · 视线跟随',
-    tags: ['羽毛飘动', '视线控制', '循环'],
-    skeleton: ASSET_BASE + '/owl/export/owl-pro.json',
-    atlas:    ASSET_BASE + '/owl/export/owl-pma.atlas',
-    animation: 'idle'
+    layer: 'Layer 04',
+    title: '月下 · 喷泉',
+    skeleton: 'assets/denmark/item_7_2.json',
+    atlas:    'assets/denmark/item_7_2.atlas',
+    animation: 'loop'
   }
 ];
 
 /* 首屏那个大播放器 */
 const HERO_SKELETON = {
-  skeleton: ASSET_BASE + '/spineboy/export/spineboy-pro.json',
-  atlas:    ASSET_BASE + '/spineboy/export/spineboy-pma.atlas',
+  skeleton: 'assets/king/zhengfuwang.json',
+  atlas:    'assets/king/zhengfuwang.atlas',
   animation: 'idle'
 };
 
@@ -867,6 +957,8 @@ const HERO_SKELETON = {
   function applyProfile() {
     $('#emailText').textContent = PROFILE.email;
     $('#wechatText').textContent = PROFILE.wechat;
+    if ($('#qqText')) $('#qqText').textContent = PROFILE.qq;
+    if ($('#phoneText')) $('#phoneText').textContent = PROFILE.phone;
     $('#footerText').textContent = PROFILE.footer;
     const mail = $('#mailLink');
     mail.href = 'mailto:' + PROFILE.email;
@@ -1274,28 +1366,92 @@ const HERO_SKELETON = {
   }
 
   /* ================================================================
+     多骨架 / 分层场景
+     ================================================================ */
+  function bootLayers() {
+    const grid = $('#layerGrid');
+    if (!grid) return;
+    const cards = LAYERS.map(function (l, i) {
+      const card = document.createElement('article');
+      card.className = 'layer-card';
+      card.innerHTML =
+        '<div class="card-stage">' +
+          '<div class="layer-tag">' + l.layer + '</div>' +
+          '<div class="player-mount" id="layer-player-' + i + '"></div>' +
+          '<div class="player-loading" id="layer-loading-' + i + '"><span class="spinner"></span><span>Loading</span></div>' +
+        '</div>' +
+        '<div class="layer-meta"><b>' + l.title + '</b><span>' + (l.animation || '') + '</span></div>';
+      grid.appendChild(card);
+      observeReveal(card);
+      return card;
+    });
+
+    const spawned = {};
+
+    function spawn(index) {
+      if (spawned[index]) return;
+      spawned[index] = true;
+      const l = LAYERS[index];
+      const ctx = createPlayer({
+        id: 'layer-' + index,
+        mountId: 'layer-player-' + index,
+        loadingEl: document.getElementById('layer-loading-' + index),
+        skeleton: l.skeleton,
+        atlas: l.atlas,
+        animation: l.animation
+      });
+      autoPause([ctx]);
+    }
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          const index = cards.indexOf(e.target);
+          if (index < 0) return;
+          io.unobserve(e.target);
+          spawn(index);
+        });
+      }, { rootMargin: '300px 0px' });
+      cards.forEach(function (c) { io.observe(c); });
+    } else {
+      LAYERS.forEach(function (_, i) { spawn(i); });
+    }
+  }
+
+  /* ================================================================
      邮箱复制
      ================================================================ */
+  function copyText(text, done) {
+    function fallback() {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { toast('复制失败，请手动选择：' + text); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else { fallback(); }
+  }
+
   function initCopy() {
     const btn = $('#copyEmail');
-    if (!btn) return;
-    btn.addEventListener('click', function () {
-      const text = PROFILE.email;
-      const done = function () { toast('已复制 · ' + text); };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done).catch(fallback);
-      } else { fallback(); }
-      function fallback() {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand('copy'); done(); }
-        catch (e) { toast('复制失败，请手动选择：' + text); }
-        document.body.removeChild(ta);
-      }
+    if (btn) {
+      btn.addEventListener('click', function () {
+        copyText(PROFILE.email, function () { toast('已复制 · ' + PROFILE.email); });
+      });
+    }
+    $$('.copy-row').forEach(function (row) {
+      row.addEventListener('click', function () {
+        const val = PROFILE[row.dataset.copy];
+        if (!val) return;
+        copyText(val, function () { toast('已复制 · ' + val); });
+      });
     });
   }
 
@@ -1319,6 +1475,7 @@ const HERO_SKELETON = {
     }
     bootHero();
     bootWorks();
+    bootLayers();
   }
 
   if (document.readyState === 'loading') {
@@ -1330,3 +1487,4 @@ const HERO_SKELETON = {
 </script>
 </body>
 </html>
+

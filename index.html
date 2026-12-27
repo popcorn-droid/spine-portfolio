@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Spine 动画师作品集 · 真实骨骼在浏览器里实时跑 WebGL，可切动画、可变速、可暂停。">
+<title>SPINE.FOLIO — 2D 骨骼动画作品集</title>
+
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Oswald:wght@400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap">
+<!-- Spine 网页播放器：版本号（4.2.x）需与你 Spine 编辑器的导出版本主版本一致 -->
+<link rel="stylesheet" href="https://fastly.jsdelivr.net/npm/@esotericsoftware/spine-player@4.2.72/dist/spine-player.css">
+<script src="https://fastly.jsdelivr.net/npm/@esotericsoftware/spine-player@4.2.72/dist/iife/spine-player.js"></script>
+
+<style>
+/* ============================================================
+   SPINE.FOLIO · 暗色游戏 HUD 风格作品集
+   ============================================================ */
+:root{
+  --bg:#06070a;
+  --bg-soft:#0a0c11;
+  --card:#0b0d13;
+  --line:rgba(255,255,255,.085);
+  --line-strong:rgba(255,255,255,.18);
+  --fg:#eef1f6;
+  --muted:#848c9c;
+  --muted-2:#5c6474;
+  --gold:#f6b93b;
+  --gold-2:#ffd479;
+  --gold-deep:#c98a12;
+  --ice:#7fd7ff;
+  --font-cn:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'Microsoft YaHei',sans-serif;
+  --font-en:'Oswald','Noto Sans SC',-apple-system,'Microsoft YaHei',sans-serif;
+  --max:1240px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;scroll-padding-top:86px;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--fg);
+  font-family:var(--font-cn);
+  font-weight:400;
+  font-size:16px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+img,svg,canvas{display:block;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+::selection{background:rgba(246,185,59,.28);}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:#06070a;}
+::-webkit-scrollbar-thumb{background:#1d212a;border-radius:8px;}
+::-webkit-scrollbar-thumb:hover{background:#2b3140;}
+
+/* ---------- 背景层 ---------- */
+.page-bg{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.page-bg::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(1100px 620px at 78% -8%, rgba(246,185,59,.13), transparent 62%),
+    radial-gradient(900px 700px at 8% 18%, rgba(60,110,190,.10), transparent 60%),
+    radial-gradient(1000px 800px at 60% 108%, rgba(200,80,40,.08), transparent 65%);
+}
+.page-bg::after{
+  content:'';position:absolute;inset:0;
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,.028) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size:72px 72px;
+  mask-image:radial-gradient(circle at 50% 22%, #000 0%, transparent 78%);
+  -webkit-mask-image:radial-gradient(circle at 50% 22%, #000 0%, transparent 78%);
+}
+
+/* ---------- 滚动进度 ---------- */
+.scroll-progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:120;background:rgba(255,255,255,.05);}
+.scroll-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold-deep),var(--gold-2));box-shadow:0 0 12px rgba(246,185,59,.7);transition:width .1s linear;}
+
+/* ---------- 导航 ---------- */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px clamp(18px,4vw,48px);
+  background:rgba(6,7,10,.72);
+  backdrop-filter:blur(14px) saturate(140%);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  border-bottom:1px solid rgba(255,255,255,.06);
+}
+.logo{display:flex;align-items:center;gap:11px;}
+.logo-mark{
+  width:22px;height:22px;position:relative;flex:0 0 auto;
+  border:1px solid var(--gold);border-radius:3px;transform:rotate(45deg);
+  box-shadow:0 0 14px rgba(246,185,59,.35) inset;
+}
+.logo-mark::after{content:'';position:absolute;inset:5px;background:var(--gold);border-radius:1px;}
+.logo-text{
+  font-family:var(--font-en);font-size:17px;font-weight:600;
+  letter-spacing:.22em;text-transform:uppercase;
+}
+.logo-text b{color:var(--gold);font-weight:600;}
+.nav-links{display:flex;align-items:center;gap:clamp(14px,2.4vw,34px);}
+.nav-links a{
+  font-size:13.5px;color:var(--muted);letter-spacing:.04em;
+  position:relative;padding:6px 0;transition:color .25s var(--ease);
+}
+.nav-links a::after{
+  content:'';position:absolute;left:0;bottom:0;height:1px;width:0;
+  background:var(--gold);transition:width .3s var(--ease);
+}
+.nav-links a:hover,.nav-links a.is-active{color:var(--fg);}
+.nav-links a:hover::after,.nav-links a.is-active::after{width:100%;}
+.nav-cta{
+  color:var(--fg)!important;border:1px solid var(--line-strong)!important;
+  padding:8px 18px!important;border-radius:999px;font-size:13px!important;
+  transition:border-color .25s,background .25s,color .25s!important;
+}
+.nav-cta::after{display:none;}
+.nav-cta:hover{background:var(--gold);color:#0a0b0f!important;border-color:var(--gold)!important;}
+
+/* ---------- 通用容器 ---------- */
+.container{width:100%;max-width:var(--max);margin:0 auto;padding:0 clamp(18px,4vw,48px);position:relative;z-index:1;}
+.section{padding:clamp(72px,9vw,132px) 0;position:relative;}
+
+.sec-head{display:flex;align-items:flex-end;gap:clamp(14px,2vw,26px);margin-bottom:clamp(30px,4vw,52px);}
+.sec-num{
+  font-family:var(--font-en);font-size:clamp(34px,5vw,58px);line-height:.8;
+  font-weight:600;color:transparent;-webkit-text-stroke:1px rgba(246,185,59,.55);
+  letter-spacing:.02em;flex:0 0 auto;
+}
+.sec-titles{flex:1 1 auto;min-width:0;}
+.sec-kicker{
+  font-family:var(--font-en);font-size:11.5px;letter-spacing:.32em;text-transform:uppercase;
+  color:var(--gold);margin:0 0 8px;
+}
+.sec-title{
+  margin:0;font-size:clamp(26px,3.4vw,40px);font-weight:900;line-height:1.15;
+  letter-spacing:-.01em;
+}
+.sec-rule{flex:0 0 auto;width:clamp(60px,14vw,190px);height:1px;background:linear-gradient(90deg,var(--line-strong),transparent);margin-bottom:14px;}
+
+/* ---------- 首屏 ---------- */
+.hero{position:relative;padding-top:clamp(126px,15vh,180px);padding-bottom:clamp(48px,6vw,80px);}
+.hero-inner{
+  display:grid;grid-template-columns:1.14fr .86fr;align-items:center;
+  gap:clamp(26px,4vw,64px);
+}
+.hero-stage{width:100%;max-width:446px;justify-self:end;}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--font-en);font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--muted);margin:0 0 clamp(16px,2vw,24px);
+}
+.eyebrow .pulse{
+  width:7px;height:7px;border-radius:50%;background:var(--gold);flex:0 0 auto;
+  box-shadow:0 0 0 0 rgba(246,185,59,.6);animation:pulse 2.4s var(--ease) infinite;
+}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(246,185,59,.55);}
+  70%{box-shadow:0 0 0 11px rgba(246,185,59,0);}
+  100%{box-shadow:0 0 0 0 rgba(246,185,59,0);}
+}
+.hero-title{
+  margin:0 0 clamp(18px,2.4vw,28px);
+  font-family:var(--font-en);font-weight:600;
+  font-size:clamp(44px,7vw,96px);line-height:.95;letter-spacing:.005em;
+  text-transform:uppercase;
+}
+.hero-title span{display:block;}
+.hero-title .outline{
+  color:transparent;-webkit-text-stroke:1.2px rgba(255,255,255,.3);
+}
+.hero-title .grad{
+  background:linear-gradient(180deg,#fff5da 0%,var(--gold-2) 42%,var(--gold) 68%,var(--gold-deep) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 8px 30px rgba(246,185,59,.22));
+}
+.hero-sub{
+  margin:0 0 12px;font-size:clamp(15px,1.4vw,18.5px);font-weight:500;
+  letter-spacing:.02em;color:#e3e8f0;
+}
+.hero-sub em{font-style:normal;color:var(--gold);}
+.hero-desc{
+  margin:0 0 clamp(24px,3vw,34px);max-width:44ch;
+  font-size:14.5px;line-height:1.85;color:var(--muted);
+}
+.hero-desc strong{color:#dfe5ee;font-weight:500;}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+.btn{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:13px 26px;border-radius:999px;font-size:14px;font-weight:500;
+  letter-spacing:.02em;transition:transform .3s var(--ease),background .3s,border-color .3s,box-shadow .3s;
+  will-change:transform;
+}
+.btn svg{width:15px;height:15px;transition:transform .3s var(--ease);}
+.btn-primary{
+  background:linear-gradient(180deg,#ffd479,var(--gold) 55%,#e0a52a);
+  color:#100d05;font-weight:700;
+  box-shadow:0 10px 28px -12px rgba(246,185,59,.75);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 16px 34px -12px rgba(246,185,59,.85);}
+.btn-primary:hover svg{transform:translate(2px,-2px);}
+.btn-ghost{border:1px solid var(--line-strong);color:#dbe1ea;}
+.btn-ghost:hover{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.32);transform:translateY(-2px);}
+.hero-meta{
+  display:flex;flex-wrap:wrap;gap:8px;margin:clamp(22px,3vw,30px) 0 0;padding:0;list-style:none;
+}
+.hero-meta li{
+  padding:5px 12px;border-radius:100px;font-size:11.5px;letter-spacing:.06em;
+  color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.02);
+}
+.hero-meta li::before{content:'▹ ';color:var(--gold);}
+
+/* ---------- 舞台 / 播放器外框 ---------- */
+.stage-frame{
+  position:relative;border:1px solid rgba(246,185,59,.26);border-radius:6px;
+  background:linear-gradient(180deg,rgba(20,22,29,.92),rgba(8,9,13,.96));
+  box-shadow:0 40px 90px -50px rgba(246,185,59,.55),0 0 0 1px rgba(0,0,0,.6);
+  overflow:hidden;
+}
+.stage-frame::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,214,128,.85),transparent);
+  z-index:3;
+}
+.hud-corner{position:absolute;width:16px;height:16px;z-index:4;pointer-events:none;}
+.hud-corner.tl{top:8px;left:8px;border-top:1px solid var(--gold);border-left:1px solid var(--gold);}
+.hud-corner.tr{top:8px;right:8px;border-top:1px solid var(--gold);border-right:1px solid var(--gold);}
+.hud-corner.bl{bottom:8px;left:8px;border-bottom:1px solid var(--gold);border-left:1px solid var(--gold);}
+.hud-corner.br{bottom:8px;right:8px;border-bottom:1px solid var(--gold);border-right:1px solid var(--gold);}
+.stage-label{
+  position:absolute;top:14px;left:22px;z-index:4;
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--font-en);font-size:10px;letter-spacing:.24em;text-transform:uppercase;
+  color:rgba(255,214,128,.8);
+}
+.stage-label .dot{width:5px;height:5px;border-radius:50%;background:#5ef08a;box-shadow:0 0 8px #5ef08a;animation:blink 2.2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+
+.stage-main{position:relative;aspect-ratio:1/1;background:#080a0e;}
+.stage-main::after{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 50% 62%, transparent 38%, rgba(0,0,0,.55) 100%);
+  z-index:2;
+}
+.player-mount{position:absolute;inset:0;width:100%;height:100%;}
+.player-mount canvas{display:block;width:100%!important;height:100%!important;}
+
+/* 加载 / 错误遮罩 */
+.player-loading{
+  position:absolute;inset:0;z-index:5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  background:#080a0e;color:var(--muted);
+  font-family:var(--font-en);font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;
+  transition:opacity .5s var(--ease),visibility .5s;
+}
+.player-loading .spinner{
+  width:26px;height:26px;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.12);border-top-color:var(--gold);
+  animation:spin .9s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.is-ready .player-loading{opacity:0;visibility:hidden;}
+.player-loading .err{color:#ff8a7a;letter-spacing:.06em;text-transform:none;font-family:var(--font-cn);font-size:12.5px;max-width:80%;text-align:center;line-height:1.6;}
+
+/* 舞台数据条 */
+.stage-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  border-top:1px solid rgba(255,255,255,.07);
+  background:rgba(255,255,255,.07);
+}
+.stage-stats div{
+  background:linear-gradient(180deg,rgba(12,14,20,.96),rgba(8,9,13,.96));
+  padding:11px 8px;text-align:center;
+}
+.stage-stats b{
+  display:block;font-family:var(--font-en);font-size:17px;font-weight:600;
+  color:#fff;letter-spacing:.04em;line-height:1.2;
+}
+.stage-stats span{
+  display:block;margin-top:3px;font-family:var(--font-en);
+  font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted-2);
+}
+
+/* ---------- 控制条 ---------- */
+.controls{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;border-top:1px solid rgba(255,255,255,.07);
+  background:rgba(8,9,13,.9);
+}
+.ctrl-btn{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  height:30px;min-width:30px;padding:0 10px;border-radius:6px;
+  border:1px solid var(--line);color:#cfd6e2;font-size:11.5px;
+  font-family:var(--font-en);letter-spacing:.1em;
+  transition:background .2s,color .2s,border-color .2s;
+}
+.ctrl-btn svg{width:12px;height:12px;fill:currentColor;}
+.ctrl-btn:hover{border-color:rgba(246,185,59,.6);color:var(--gold);background:rgba(246,185,59,.08);}
+.ctrl-btn.is-on{border-color:rgba(246,185,59,.6);color:var(--gold);}
+.chips{
+  display:flex;align-items:center;gap:7px;overflow-x:auto;scrollbar-width:none;
+  -ms-overflow-style:none;padding:2px;flex:1 1 auto;min-width:0;
+}
+.chips::-webkit-scrollbar{display:none;}
+.chip{
+  flex:0 0 auto;padding:5px 12px;border-radius:100px;font-size:11.5px;
+  font-family:var(--font-en);letter-spacing:.08em;text-transform:lowercase;
+  color:var(--muted);border:1px solid var(--line);white-space:nowrap;
+  transition:color .22s,border-color .22s,background .22s,transform .22s;
+}
+.chip:hover{color:#fff;border-color:var(--line-strong);transform:translateY(-1px);}
+.chip.is-active{
+  color:#120e04;background:linear-gradient(180deg,var(--gold-2),var(--gold));
+  border-color:transparent;font-weight:600;
+}
+.chip-ghost{
+  flex:0 0 auto;font-size:11px;color:var(--muted-2);letter-spacing:.1em;
+}
+
+/* ---------- 跑马灯分隔带 ---------- */
+.marquee{
+  position:relative;overflow:hidden;padding:16px 0;
+  border-top:1px solid rgba(255,255,255,.07);
+  border-bottom:1px solid rgba(255,255,255,.07);
+  background:linear-gradient(180deg,rgba(246,185,59,.045),rgba(246,185,59,.015));
+  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+}
+.marquee-track{display:flex;width:max-content;animation:marquee 34s linear infinite;}
+.marquee-track span{
+  font-family:var(--font-en);font-size:12.5px;letter-spacing:.34em;text-transform:uppercase;
+  color:rgba(255,214,128,.72);padding:0 26px;white-space:nowrap;
+}
+.marquee-track span i{color:rgba(255,255,255,.22);font-style:normal;}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ---------- 数据条 ---------- */
+.stat-strip{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  border-bottom:1px solid rgba(255,255,255,.07);
+}
+.stat-strip div{
+  padding:clamp(20px,2.6vw,30px) clamp(10px,2vw,24px);
+  border-right:1px solid rgba(255,255,255,.07);
+}
+.stat-strip div:last-child{border-right:none;}
+.stat-strip b{
+  display:block;font-family:var(--font-en);font-size:clamp(26px,3.4vw,38px);
+  font-weight:600;line-height:1;color:#fff;letter-spacing:.02em;
+}
+.stat-strip b small{font-size:.5em;color:var(--gold);margin-left:3px;}
+.stat-strip span{
+  display:block;margin-top:8px;font-size:11.5px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--muted-2);font-family:var(--font-en);
+}
+
+/* ---------- 作品网格 ---------- */
+.works-intro{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;
+  margin-bottom:clamp(24px,3vw,38px);
+}
+.works-intro p{
+  margin:0;max-width:60ch;font-size:14.5px;color:var(--muted);line-height:1.85;
+}
+.works-intro p strong{color:#dfe5ee;font-weight:500;}
+.works-note{
+  font-size:12px;color:var(--muted-2);border-left:2px solid rgba(246,185,59,.4);
+  padding-left:10px;line-height:1.7;max-width:34ch;
+}
+.works-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:clamp(16px,2.2vw,26px);
+}
+.card{
+  position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  background:linear-gradient(180deg,#0c0e15 0%,#08090e 100%);
+  transition:border-color .4s var(--ease),transform .4s var(--ease),box-shadow .4s var(--ease);
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,214,128,.0),transparent);
+  transition:background .4s;
+  z-index:3;
+}
+.card:hover{border-color:rgba(246,185,59,.38);transform:translateY(-3px);box-shadow:0 30px 60px -40px rgba(246,185,59,.6);}
+.card:hover::before{background:linear-gradient(90deg,transparent,rgba(255,214,128,.7),transparent);}
+.card-head{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+  padding:clamp(16px,1.8vw,22px) clamp(16px,1.8vw,22px) 0;
+}
+.card-idx{
+  font-family:var(--font-en);font-size:10.5px;letter-spacing:.24em;
+  text-transform:uppercase;color:var(--gold);display:block;margin-bottom:7px;
+}
+.card-title{
+  margin:0;font-family:var(--font-en);font-size:clamp(20px,2.2vw,27px);
+  font-weight:600;letter-spacing:.06em;text-transform:uppercase;line-height:1;
+}
+.card-cn{margin:7px 0 0;font-size:12.5px;color:var(--muted);}
+.card-tags{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:52%;}
+.tag{
+  font-size:10.5px;padding:3px 9px;border-radius:4px;color:var(--ice);
+  border:1px solid rgba(127,215,255,.22);background:rgba(127,215,255,.06);
+  letter-spacing:.04em;white-space:nowrap;
+}
+.card-stage{
+  position:relative;margin:14px;aspect-ratio:16 / 10;border-radius:6px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.06);background:#080a0e;
+}
+.card-stage .player-mount{position:absolute;inset:0;}
+.card-stage::after{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:radial-gradient(circle at 50% 55%,transparent 42%,rgba(0,0,0,.42) 100%);
+}
+
+/* ---------- 流程 ---------- */
+.process-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+  background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+}
+.process-item{
+  position:relative;padding:clamp(24px,3vw,40px) clamp(20px,2.4vw,32px);
+  background:linear-gradient(180deg,#0b0d13,#08090e);
+  transition:background .4s var(--ease);
+}
+.process-item:hover{background:linear-gradient(180deg,#11141c,#0a0b11);}
+.process-num{
+  font-family:var(--font-en);font-size:clamp(38px,4.6vw,58px);font-weight:600;line-height:.85;
+  color:transparent;-webkit-text-stroke:1px rgba(246,185,59,.45);
+  margin-bottom:18px;display:block;letter-spacing:.02em;
+}
+.process-item:hover .process-num{-webkit-text-stroke-color:rgba(246,185,59,.85);}
+.process-en{
+  font-family:var(--font-en);font-size:10.5px;letter-spacing:.26em;text-transform:uppercase;
+  color:var(--gold);margin:0 0 8px;
+}
+.process-title{margin:0 0 12px;font-size:clamp(17px,1.7vw,20px);font-weight:700;letter-spacing:.01em;}
+.process-desc{margin:0;font-size:13.5px;line-height:1.9;color:var(--muted);}
+
+/* ---------- 关于 ---------- */
+.about-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:clamp(28px,5vw,72px);align-items:start;}
+.about-text p{
+  margin:0 0 18px;font-size:14.8px;line-height:1.95;color:#b9c1cf;max-width:56ch;
+}
+.about-text p:first-child{font-size:16.5px;color:#e4e9f1;line-height:1.9;}
+.about-text p strong{color:var(--gold);font-weight:500;}
+.about-quote{
+  margin:26px 0 0;padding:16px 20px;border-left:2px solid var(--gold);
+  background:linear-gradient(90deg,rgba(246,185,59,.08),transparent);
+  font-size:14px;color:#cfd6e2;line-height:1.85;font-style:normal;
+}
+.skill-list{display:flex;flex-direction:column;gap:20px;}
+.skill-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
+.skill-name{font-size:13.5px;color:#cfd6e2;letter-spacing:.02em;}
+.skill-val{font-family:var(--font-en);font-size:12px;color:var(--gold);letter-spacing:.1em;}
+.skill-track{height:3px;background:rgba(255,255,255,.08);border-radius:100px;overflow:hidden;}
+.skill-fill{
+  height:100%;width:0;border-radius:100px;
+  background:linear-gradient(90deg,var(--gold-deep),var(--gold-2));
+  box-shadow:0 0 10px rgba(246,185,59,.55);
+  transition:width 1.3s var(--ease);
+}
+
+/* ---------- 联系 ---------- */
+.contact{position:relative;padding:clamp(72px,9vw,140px) 0 clamp(56px,7vw,90px);}
+.contact-inner{
+  position:relative;border:1px solid rgba(246,185,59,.2);border-radius:12px;
+  padding:clamp(34px,6vw,72px) clamp(24px,5vw,60px);
+  background:
+    radial-gradient(700px 300px at 80% 0%, rgba(246,185,59,.14), transparent 70%),
+    linear-gradient(180deg,rgba(14,16,22,.9),rgba(8,9,13,.95));
+  overflow:hidden;
+  text-align:center;
+}
+.contact-inner::before{
+  content:'';position:absolute;left:50%;top:-1px;transform:translateX(-50%);
+  width:min(70%,520px);height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,214,128,.9),transparent);
+}
+.contact-title{
+  margin:0 auto clamp(16px,2vw,22px);max-width:22ch;
+  font-size:clamp(26px,4.2vw,48px);font-weight:900;line-height:1.22;letter-spacing:-.01em;
+}
+.contact-title em{
+  font-style:normal;
+  background:linear-gradient(180deg,#fff5da,var(--gold) 70%,var(--gold-deep));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.contact-desc{margin:0 auto clamp(26px,3.4vw,38px);max-width:52ch;font-size:14.5px;color:var(--muted);line-height:1.9;}
+.contact-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;}
+.contact-meta{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(16px,3vw,40px);
+  margin-top:clamp(26px,3.4vw,38px);padding-top:clamp(20px,2.6vw,30px);
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.contact-meta a,.contact-meta span{
+  font-family:var(--font-en);font-size:12px;letter-spacing:.14em;color:var(--muted);
+  display:inline-flex;align-items:center;gap:8px;transition:color .25s;
+}
+.contact-meta a:hover{color:var(--gold);}
+.contact-meta i{font-style:normal;color:var(--gold);font-size:9px;}
+
+.footer{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;
+  padding:26px 0 34px;border-top:1px solid rgba(255,255,255,.07);
+  font-size:11.5px;color:var(--muted-2);letter-spacing:.06em;
+}
+.footer span{font-family:var(--font-en);letter-spacing:.16em;text-transform:uppercase;}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;left:50%;bottom:36px;transform:translate(-50%,20px);
+  padding:11px 22px;border-radius:100px;z-index:200;
+  background:rgba(20,22,29,.96);border:1px solid rgba(246,185,59,.45);
+  color:var(--gold-2);font-size:13px;letter-spacing:.04em;
+  opacity:0;visibility:hidden;transition:all .34s var(--ease);
+  box-shadow:0 20px 40px -20px rgba(0,0,0,.9);
+}
+.toast.show{opacity:1;visibility:visible;transform:translate(-50%,0);}
+
+/* ---------- 滚动揭示 ---------- */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .9s var(--ease),transform .9s var(--ease);}
+.reveal.in{opacity:1;transform:none;}
+.reveal.d1{transition-delay:.08s;}
+.reveal.d2{transition-delay:.16s;}
+.reveal.d3{transition-delay:.24s;}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1024px){
+  .hero-inner{grid-template-columns:1fr;gap:clamp(30px,5vw,44px);}
+  .hero-title{font-size:clamp(42px,10vw,72px);}
+  .hero-stage{max-width:560px;}
+  .works-grid{grid-template-columns:1fr;}
+  .about-grid{grid-template-columns:1fr;gap:34px;}
+  .process-grid{grid-template-columns:1fr;}
+  .process-num{margin-bottom:12px;}
+}
+@media (max-width:720px){
+  .nav{padding:12px 18px;}
+  .nav-links a:not(.nav-cta){display:none;}
+  .stat-strip{grid-template-columns:repeat(2,1fr);}
+  .stat-strip div:nth-child(2){border-right:none;}
+  .stat-strip div:nth-child(1),.stat-strip div:nth-child(2){border-bottom:1px solid rgba(255,255,255,.07);}
+  .sec-rule{display:none;}
+  .card-tags{max-width:100%;justify-content:flex-start;}
+  .card-head{flex-direction:column;align-items:flex-start;gap:10px;}
+  .hero-meta li{font-size:11px;}
+  .contact-meta{flex-direction:column;align-items:center;gap:12px;}
+  .footer{justify-content:center;text-align:center;}
+}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  .marquee-track{animation:none;}
+  .reveal{opacity:1;transform:none;transition:none;}
+  .eyebrow .pulse{animation:none;}
+}
+</style>
+</head>
+<body>
+<div class="page-bg"></div>
+<div class="scroll-progress"><i id="progressBar"></i></div>
+
+<!-- ================= 导航 ================= -->
+<header class="nav">
+  <a class="logo" href="#top" aria-label="回到顶部">
+    <span class="logo-mark"></span>
+    <span class="logo-text">SPINE<b>.</b>FOLIO</span>
+  </a>
+  <nav class="nav-links">
+    <a href="#works">作品</a>
+    <a href="#process">流程</a>
+    <a href="#about">关于</a>
+    <a href="#contact" class="nav-cta">联系我</a>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- ================= 首屏 ================= -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="pulse"></span>Spine Animator · Portfolio 2026</p>
+          <h1 class="hero-title">
+            <span>Motion</span>
+            <span class="outline">From</span>
+            <span class="grad">Bones</span>
+          </h1>
+          <p class="hero-sub">2D 骨骼动画 · 游戏角色演出 · <em>战斗打击与 UI 动效</em></p>
+          <p class="hero-desc">
+            下面每一个都是<strong>真骨架</strong>，直接在浏览器里跑 Spine 运行时 ——
+            不是录屏。切动作、调倍速、暂停看关键帧，随你。
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#works">
+              查看作品
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12L12 4M12 4H5.5M12 4v6.5"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="#contact">聊聊需求</a>
+          </div>
+          <ul class="hero-meta">
+            <li>WebGL 实时渲染</li>
+            <li>可交互</li>
+            <li>0.5× – 2× 变速</li>
+          </ul>
+        </div>
+
+        <div class="hero-stage">
+          <div class="stage-frame">
+            <span class="hud-corner tl"></span>
+            <span class="hud-corner tr"></span>
+            <span class="hud-corner bl"></span>
+            <span class="hud-corner br"></span>
+            <div class="stage-main">
+              <div class="stage-label"><span class="dot"></span>Live · WebGL</div>
+              <div class="player-mount" id="hero-player"></div>
+              <div class="player-loading" id="hero-loading">
+                <span class="spinner"></span><span>Loading skeleton</span>
+              </div>
+            </div>
+            <div class="stage-stats">
+              <div><b id="hero-bones">—</b><span>Bones</span></div>
+              <div><b id="hero-slots">—</b><span>Slots</span></div>
+              <div><b id="hero-anims">—</b><span>Animations</span></div>
+            </div>
+            <div class="controls" id="hero-controls"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 跑马灯 ================= -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track" id="marqueeTrack"></div>
+  </div>
+
+  <!-- ================= 数据条 ================= -->
+  <div class="container">
+    <div class="stat-strip">
+      <div><b id="statSkins">0<small></small></b><span>Skeletons</span></div>
+      <div><b id="statBones">0</b><span>Bones</span></div>
+      <div><b id="statSlots">0</b><span>Slots</span></div>
+      <div><b>60<small>fps</small></b><span>Realtime</span></div>
+    </div>
+  </div>
+
+  <!-- ================= 作品 ================= -->
+  <section class="section" id="works">
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="sec-num">01</div>
+        <div class="sec-titles">
+          <p class="sec-kicker">Selected Works</p>
+          <h2 class="sec-title">作品 / 看得见的骨骼</h2>
+        </div>
+        <div class="sec-rule"></div>
+      </div>
+
+      <div class="works-intro reveal">
+        <p>
+          四套骨架，全部<strong>可直接交互</strong>：点动画名切换动作，播放暂停，0.5× / 1× / 2× 变速。
+          页面里跑的是 <strong>Spine 运行时</strong>本身，所以每一帧都是原始骨骼数据在实时计算。
+        </p>
+        <!-- 提示：换成你自己的作品后，这段可以删掉 -->
+        <p class="works-note">当前展示为 Spine 官方示例骨架，用于说明交互形式；替换成项目导出文件即可正式上线。</p>
+      </div>
+
+      <div class="works-grid" id="worksGrid"></div>
+    </div>
+  </section>
+
+  <!-- ================= 流程 ================= -->
+  <section class="section" id="process">
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="sec-num">02</div>
+        <div class="sec-titles">
+          <p class="sec-kicker">Process</p>
+          <h2 class="sec-title">从一张分层图，到会呼吸的角色</h2>
+        </div>
+        <div class="sec-rule"></div>
+      </div>
+
+      <div class="process-grid reveal">
+        <div class="process-item">
+          <span class="process-num">01</span>
+          <p class="process-en">Rigging</p>
+          <h3 class="process-title">分层与绑定</h3>
+          <p class="process-desc">把原画拆成可动部件，建立骨骼层级与插槽，配权重、画网格、加 IK 与变形器。目标是先能摆出任何姿势，再谈动画。</p>
+        </div>
+        <div class="process-item">
+          <span class="process-num">02</span>
+          <p class="process-en">Keyframing</p>
+          <h3 class="process-title">关键帧与节奏</h3>
+          <p class="process-desc">先定关键姿态，再调曲线与缓动。用错帧、挤压拉伸和命中停顿做打击感，让二次动作和呼吸把角色撑起来。</p>
+        </div>
+        <div class="process-item">
+          <span class="process-num">03</span>
+          <p class="process-en">Export</p>
+          <h3 class="process-title">导出与接入</h3>
+          <p class="process-desc">导出 JSON + 贴图集，在 Unity / Cocos / Web 里实时播放。同一份资产，引擎里和这个页面上表现一致。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 关于 ================= -->
+  <section class="section" id="about">
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="sec-num">03</div>
+        <div class="sec-titles">
+          <p class="sec-kicker">About</p>
+          <h2 class="sec-title">关于我</h2>
+        </div>
+        <div class="sec-rule"></div>
+      </div>
+
+      <div class="about-grid">
+        <div class="about-text reveal">
+          <div id="aboutText"></div>
+          <blockquote class="about-quote">
+            “动作好不好，看的不是关键帧数量，而是观众能不能感觉到重量。”
+          </blockquote>
+        </div>
+        <div class="reveal d1">
+          <div class="skill-list" id="skillList"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 联系 ================= -->
+  <section class="contact" id="contact">
+    <div class="container">
+      <div class="contact-inner reveal">
+        <h2 class="contact-title">有活儿，或者只是想聊聊<em>动画</em>？</h2>
+        <p class="contact-desc">
+          角色演出、战斗动作、UI 动效、买量视频素材都可以接。把需求丢过来，我给你拆成能落地的分镜和骨骼方案。
+        </p>
+        <div class="contact-actions">
+          <button class="btn btn-primary" id="copyEmail">
+            复制邮箱
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="9" height="9" rx="1.6"/><path d="M11 5V3.6A1.6 1.6 0 0 0 9.4 2H3.6A1.6 1.6 0 0 0 2 3.6v5.8A1.6 1.6 0 0 0 3.6 11H5"/></svg>
+          </button>
+          <a class="btn btn-ghost" id="mailLink" href="#">写一封邮件</a>
+        </div>
+        <div class="contact-meta">
+          <a id="emailMeta" href="#"><i>◆</i><span id="emailText">—</span></a>
+          <span><i>◆</i>微信 / WeChat：<b id="wechatText">—</b></span>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span id="footerText">© 2026 SPINE.FOLIO</span>
+        <span>Rendered live by Spine Runtime · WebGL</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast">已复制</div>
+
+<script>
+/* ================================================================
+   1. 站点配置 —— 改这里就能变成你自己的作品集
+   ================================================================ */
+
+const PROFILE = {
+  brand: 'SPINE.FOLIO',
+  email: 'your@email.com',       // ← 改成你的邮箱
+  wechat: 'your_wechat',         // ← 改成你的微信号
+  footer: '© 2026 SPINE.FOLIO',
+  about: [
+    '我是做 2D 骨骼动画的。日常在 Spine 里和骨骼、网格、权重打交道，产出游戏内的角色演出、战斗动作和界面动效。',
+    '比起堆关键帧，我更在意节奏和重量：一个起手的预备、命中的停顿、收尾的余震，决定了动作是「在动」还是「活着」。',
+    '也写一点网页和工具，让作品能被直接看见 —— 比如你现在正在拖的这几个骨架。'
+  ],
+  skills: [
+    { name: 'Spine · 骨骼绑定与蒙皮', value: 95 },
+    { name: '网格变形与权重', value: 88 },
+    { name: '节奏与打击感设计', value: 90 },
+    { name: 'After Effects · 合成与特效', value: 82 },
+    { name: 'Photoshop · 分层与补图', value: 85 },
+    { name: 'Unity · 动画接入', value: 72 }
+  ]
+};
+
+/* ----------------------------------------------------------------
+   2. 作品列表 —— 换成自己的素材只需要改这里的 URL
+   ----------------------------------------------------------------
+   导出方式（Spine 编辑器）：
+     Export → JSON → 勾选 Texture atlas: Pack
+     得到 xxx.json + xxx.atlas + xxx.png 三个文件
+   把三个文件上传到任意支持跨域(CORS)的托管位置，
+   保持 json / atlas / png 在同一个目录下，然后填：
+     skeleton: 'xxx.json 的地址'
+     atlas:    'xxx.atlas 的地址'   （png 由 atlas 自动按同目录加载）
+   注意：运行时版本（下面 SPINE_VERSION）要和导出版本的大版本一致。
+   ---------------------------------------------------------------- */
+
+const ASSET_BASE    = 'https://esotericsoftware.com/files/examples/4.2';   // 演示素材目录（换成你自己的托管地址）
+
+const WORKS = [
+  {
+    title: 'Raptor',
+    cn: '猛龙 · 战斗演出',
+    tags: ['网格变形', '二次动作', '口腔表情'],
+    skeleton: ASSET_BASE + '/raptor/export/raptor-pro.json',
+    atlas:    ASSET_BASE + '/raptor/export/raptor-pma.atlas',
+    animation: 'roar'
+  },
+  {
+    title: 'Mix & Match',
+    cn: '换装角色 · 皮肤系统',
+    tags: ['换装组合', '部件动画', '表情'],
+    skeleton: ASSET_BASE + '/mix-and-match/export/mix-and-match-pro.json',
+    atlas:    ASSET_BASE + '/mix-and-match/export/mix-and-match-pma.atlas',
+    animation: 'idle',
+    skin: 'full-skins/boy'
+  },
+  {
+    title: 'Coin',
+    cn: '金币 · UI 道具动效',
+    tags: ['循环动效', '道具旋转', '挤压拉伸'],
+    skeleton: ASSET_BASE + '/coin/export/coin-pro.json',
+    atlas:    ASSET_BASE + '/coin/export/coin-pma.atlas',
+    animation: 'animation'
+  },
+  {
+    title: 'Owl',
+    cn: '飞禽 · 视线跟随',
+    tags: ['羽毛飘动', '视线控制', '循环'],
+    skeleton: ASSET_BASE + '/owl/export/owl-pro.json',
+    atlas:    ASSET_BASE + '/owl/export/owl-pma.atlas',
+    animation: 'idle'
+  }
+];
+
+/* 首屏那个大播放器 */
+const HERO_SKELETON = {
+  skeleton: ASSET_BASE + '/spineboy/export/spineboy-pro.json',
+  atlas:    ASSET_BASE + '/spineboy/export/spineboy-pma.atlas',
+  animation: 'idle'
+};
+
+/* ================================================================
+   3. 运行时逻辑（一般不用改）
+   ================================================================ */
+(function () {
+  'use strict';
+
+  const $  = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+
+  const players = [];   // 记录所有播放器，方便统一暂停
+  const totals  = { bones: 0, slots: 0, anims: 0, skeletons: 0 };
+
+  /* ---------------- 配置注入 ---------------- */
+  function applyProfile() {
+    $('#emailText').textContent = PROFILE.email;
+    $('#wechatText').textContent = PROFILE.wechat;
+    $('#footerText').textContent = PROFILE.footer;
+    const mail = $('#mailLink');
+    mail.href = 'mailto:' + PROFILE.email;
+    $('#emailMeta').href = 'mailto:' + PROFILE.email;
+
+    const about = $('#aboutText');
+    about.innerHTML = PROFILE.about.map(function (p) { return '<p>' + p + '</p>'; }).join('');
+
+    $('#skillList').innerHTML = PROFILE.skills.map(function (s) {
+      return '<div class="skill">' +
+        '<div class="skill-head"><span class="skill-name">' + s.name + '</span>' +
+        '<span class="skill-val">' + s.value + '</span></div>' +
+        '<div class="skill-track"><i class="skill-fill" data-w="' + s.value + '"></i></div>' +
+      '</div>';
+    }).join('');
+  }
+
+  /* ---------------- 跑马灯 ---------------- */
+  function buildMarquee() {
+    const items = ['Spine', 'Rigging', 'Skinning', 'Mesh Deform', 'IK', 'Keyframe',
+                   'Secondary Motion', 'Combat Feel', 'UI Motion', 'WebGL', '60 FPS'];
+    const line = items.map(function (t) { return '<span>' + t + ' <i>◆</i></span>'; }).join('');
+    $('#marqueeTrack').innerHTML = line + line;
+  }
+
+  /* ---------------- 滚动进度 ---------------- */
+  function initProgress() {
+    const bar = $('#progressBar');
+    function update() {
+      const h = document.documentElement.scrollHeight - window.innerHeight;
+      const p = h > 0 ? Math.min(1, window.scrollY / h) : 0;
+      bar.style.width = (p * 100).toFixed(2) + '%';
+    }
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  }
+
+  /* ---------------- 滚动揭示 + 技能条 ---------------- */
+  let revealIO = null;
+
+  function observeReveal(el) {
+    if (!revealIO || !el) return;
+    revealIO.observe(el);
+  }
+
+  function initReveal() {
+    if (!('IntersectionObserver' in window)) {
+      $$('.reveal').forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    revealIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in');
+        revealIO.unobserve(e.target);
+        $$('.skill-fill', e.target).forEach(function (f) {
+          f.style.width = (f.dataset.w || 0) + '%';
+        });
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    $$('.reveal').forEach(function (el) { revealIO.observe(el); });
+  }
+
+  /* ---------------- 导航高亮 ---------------- */
+  function initNavState() {
+    const links = $$('.nav-links a[href^="#"]:not(.nav-cta)');
+    const map = {};
+    links.forEach(function (a) { map[a.getAttribute('href').slice(1)] = a; });
+    const io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        const a = map[e.target.id];
+        if (!a) return;
+        if (e.isIntersecting) {
+          links.forEach(function (l) { l.classList.remove('is-active'); });
+          a.classList.add('is-active');
+        }
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    ['works', 'process', 'about'].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) io.observe(el);
+    });
+  }
+
+  /* ---------------- 数字滚动 ---------------- */
+  function countUp(el, to) {
+    const from = parseInt(el.textContent, 10) || 0;
+    if (from === to) return;
+    const dur = 900, t0 = performance.now();
+    function step(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      const eased = 1 - Math.pow(1 - k, 3);
+      el.textContent = Math.round(from + (to - from) * eased);
+      if (k < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function refreshTotals() {
+    const sk = $('#statSkins'), bo = $('#statBones'), sl = $('#statSlots');
+    sk.innerHTML = (WORKS.length + 1) + '<small>套</small>';
+    countUp(bo, totals.bones);
+    countUp(sl, totals.slots);
+  }
+
+  /* ---------------- toast ---------------- */
+  let toastTimer;
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1900);
+  }
+
+  /* ================================================================
+     播放器封装
+     ================================================================ */
+  function createPlayer(cfg) {
+    const ctx = {
+      id: cfg.id,
+      mountId: cfg.mountId,
+      loadingEl: cfg.loadingEl,
+      controlsEl: cfg.controlsEl,
+      player: null,
+      ready: false,
+      paused: false,
+      userPaused: false,
+      speed: 1,
+      animation: cfg.animation || null,
+      anim: null
+    };
+
+    const conf = {
+      skeleton: cfg.skeleton,
+      atlas: cfg.atlas,
+      showControls: false,       // 用自己的控制条
+      interactive: false,        // 不抢占点击（避免和自定义按钮冲突）
+      backgroundColor: '#080a0e',
+      alpha: true,
+      preserveDrawingBuffer: false,
+      success: function (p) {
+        ctx.player = p;
+        ctx.ready = true;
+        const data = p.skeleton.data;
+
+        // 指定皮肤（换装类骨架需要，否则可能什么也看不见）
+        if (cfg.skin) {
+          try {
+            p.skeleton.setSkinByName(cfg.skin);
+            p.skeleton.setSlotsToSetupPose();
+            p.skeleton.setToSetupPose();
+          } catch (e) { console.warn('[Spine] 皮肤设置失败', cfg.skin, e); }
+        }
+
+        // 数据统计
+        totals.skeletons += 1;
+        totals.bones += data.bones.length;
+        totals.slots += data.slots.length;
+        totals.anims += data.animations.length;
+        refreshTotals();
+        if (typeof cfg.onStats === 'function') {
+          cfg.onStats({
+            bones: data.bones.length,
+            slots: data.slots.length,
+            anims: data.animations.length
+          });
+        }
+
+        // 动画按钮
+        const names = data.animations.map(function (a) { return a.name; });
+        buildChips(ctx, names);
+
+        // 去掉加载遮罩
+        if (ctx.loadingEl && ctx.loadingEl.closest('.stage-main, .card-stage')) {
+          ctx.loadingEl.closest('.stage-main, .card-stage').classList.add('is-ready');
+        }
+        if (ctx.loadingEl) ctx.loadingEl.classList.add('is-hidden');
+
+        if (typeof cfg.onReady === 'function') cfg.onReady(ctx);
+      },
+      error: function (p, reason) {
+        console.error('[Spine] 加载失败：' + cfg.skeleton, reason);
+        if (ctx.loadingEl) {
+          ctx.loadingEl.innerHTML =
+            '<span class="err">骨架加载失败<br>检查素材地址 / 跨域设置</span>';
+        }
+      }
+    };
+    if (cfg.animation) conf.animation = cfg.animation;
+    if (cfg.viewport) conf.viewport = cfg.viewport;
+
+    try {
+      ctx.player = new spine.SpinePlayer(cfg.mountId, conf);
+    } catch (err) {
+      console.error('[Spine] 初始化异常', err);
+      if (ctx.loadingEl) {
+        ctx.loadingEl.innerHTML = '<span class="err">播放器初始化失败</span>';
+      }
+    }
+    players.push(ctx);
+    return ctx;
+  }
+
+  /* 动画胶囊 */
+  function buildChips(ctx, names) {
+    if (!ctx.controlsEl) return;
+    const row = document.createElement('div');
+    row.className = 'chips';
+
+    const active = (ctx.animation || names[0]);
+    names.forEach(function (name) {
+      const b = document.createElement('button');
+      b.className = 'chip' + (name === active ? ' is-active' : '');
+      b.textContent = name;
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        $$('.chip', row).forEach(function (c) { c.classList.remove('is-active'); });
+        b.classList.add('is-active');
+        ctx.animation = name;
+        try {
+          if (typeof ctx.player.setAnimation === 'function') {
+            ctx.player.setAnimation(name, true);
+            // 恢复倍速与暂停状态（setAnimation 可能重置内部状态）
+            if (ctx.player.animationState) {
+              ctx.player.animationState.timeScale = ctx.paused ? 0 : ctx.speed;
+            }
+          }
+        } catch (e) { console.warn(e); }
+        if (ctx.paused) setPaused(ctx, false);
+      });
+      row.appendChild(b);
+    });
+
+    // 播放 / 暂停
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'ctrl-btn';
+    toggle.innerHTML = iconPause();
+    toggle.title = '播放 / 暂停';
+    toggle.addEventListener('click', function () {
+      setPaused(ctx, !ctx.paused);
+      toggle.innerHTML = ctx.paused ? iconPlay() : iconPause();
+      toggle.classList.toggle('is-on', ctx.paused);
+    });
+
+    // 倍速
+    const speeds = [0.5, 1, 2];
+    const speedBtn = document.createElement('button');
+    speedBtn.type = 'button';
+    speedBtn.className = 'ctrl-btn';
+    speedBtn.textContent = '1×';
+    speedBtn.title = '切换倍速';
+    speedBtn.addEventListener('click', function () {
+      const i = speeds.indexOf(ctx.speed);
+      ctx.speed = speeds[(i + 1) % speeds.length];
+      speedBtn.textContent = ctx.speed + '×';
+      speedBtn.classList.toggle('is-on', ctx.speed !== 1);
+      applySpeed(ctx);
+    });
+
+    ctx.controlsEl.appendChild(toggle);
+    ctx.controlsEl.appendChild(speedBtn);
+    ctx.controlsEl.appendChild(row);
+  }
+
+  function iconPlay() {
+    return '<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9.5-5.5z"/></svg>';
+  }
+  function iconPause() {
+    return '<svg viewBox="0 0 16 16"><rect x="3.5" y="2.5" width="3.2" height="11" rx=".8"/><rect x="9.3" y="2.5" width="3.2" height="11" rx=".8"/></svg>';
+  }
+
+  function applySpeed(ctx) {
+    if (!ctx.player || !ctx.player.animationState) return;
+    try { ctx.player.animationState.timeScale = ctx.paused ? 0 : ctx.speed; } catch (e) {}
+  }
+
+  function setPaused(ctx, paused) {
+    ctx.paused = paused;
+    ctx.userPaused = paused;
+    if (!ctx.player) return;
+    try {
+      if (typeof ctx.player.pause === 'function' && typeof ctx.player.play === 'function') {
+        if (paused) ctx.player.pause(); else ctx.player.play();
+      }
+    } catch (e) {}
+    applySpeed(ctx);
+  }
+
+  /* 离开视口自动暂停，省 GPU 也省电 */
+  function autoPause(playerCtxs) {
+    if (!('IntersectionObserver' in window)) return;
+    playerCtxs.forEach(function (ctx) {
+      const el = document.getElementById(ctx.mountId);
+      if (!el) return;
+      const host = el.closest('.card-stage, .stage-main') || el;
+      const io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!ctx.ready) return;
+          if (e.isIntersecting) {
+            if (!ctx.userPaused) setPaused(ctx, false);
+          } else {
+            try {
+              if (typeof ctx.player.pause === 'function') ctx.player.pause();
+              if (ctx.player.animationState) ctx.player.animationState.timeScale = 0;
+            } catch (err) {}
+          }
+        });
+      }, { threshold: 0 });
+      io.observe(host);
+    });
+  }
+
+  /* ================================================================
+     首屏
+     ================================================================ */
+  function bootHero() {
+    const heroCtx = createPlayer({
+      id: 'hero',
+      mountId: 'hero-player',
+      loadingEl: $('#hero-loading'),
+      controlsEl: $('#hero-controls'),
+      skeleton: HERO_SKELETON.skeleton,
+      atlas: HERO_SKELETON.atlas,
+      animation: HERO_SKELETON.animation,
+      onStats: function (s) {
+        $('#hero-bones').textContent = s.bones;
+        $('#hero-slots').textContent = s.slots;
+        $('#hero-anims').textContent = s.anims;
+      }
+    });
+    autoPause([heroCtx]);
+  }
+
+  /* ================================================================
+     作品墙
+     ================================================================ */
+  function bootWorks() {
+    const grid = $('#worksGrid');
+    const cards = WORKS.map(function (w, i) {
+      const idx = String(i + 1).padStart(2, '0');
+      const article = document.createElement('article');
+      article.className = 'card reveal' + (i % 2 === 1 ? ' d1' : '');
+      article.innerHTML =
+        '<div class="card-head">' +
+          '<div>' +
+            '<span class="card-idx">' + idx + ' / Work</span>' +
+            '<h3 class="card-title">' + w.title + '</h3>' +
+            '<p class="card-cn">' + w.cn + '</p>' +
+          '</div>' +
+          '<div class="card-tags">' + w.tags.map(function (t) { return '<span class="tag">' + t + '</span>'; }).join('') + '</div>' +
+        '</div>' +
+        '<div class="card-stage" style="aspect-ratio:' + (w.ratio || '16 / 10') + '">' +
+          '<div class="player-mount" id="work-player-' + i + '"></div>' +
+          '<div class="player-loading" id="work-loading-' + i + '"><span class="spinner"></span><span>Loading</span></div>' +
+        '</div>' +
+        '<div class="controls" id="work-controls-' + i + '"></div>';
+      grid.appendChild(article);
+      observeReveal(article);   // 动态插入的卡片也要纳入揭示观察
+      return article;
+    });
+
+    const spawned = {};
+
+    function spawn(index) {
+      if (spawned[index]) return;
+      spawned[index] = true;
+      const w = WORKS[index];
+      const ctx = createPlayer({
+        id: 'work-' + index,
+        mountId: 'work-player-' + index,
+        loadingEl: document.getElementById('work-loading-' + index),
+        controlsEl: document.getElementById('work-controls-' + index),
+        skeleton: w.skeleton,
+        atlas: w.atlas,
+        animation: w.animation,
+        skin: w.skin,
+        viewport: w.viewport
+      });
+      autoPause([ctx]);
+    }
+
+    // 卡片接近视口时再初始化播放器
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          const index = cards.indexOf(e.target);
+          if (index < 0) return;
+          io.unobserve(e.target);
+          spawn(index);
+        });
+      }, { rootMargin: '320px 0px' });
+      cards.forEach(function (c) { io.observe(c); });
+    }
+
+    // 首屏附近的两张直接开始加载
+    requestAnimationFrame(function () {
+      setTimeout(function () {
+        spawn(0); spawn(1);
+      }, 80);
+    });
+  }
+
+  /* ================================================================
+     邮箱复制
+     ================================================================ */
+  function initCopy() {
+    const btn = $('#copyEmail');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      const text = PROFILE.email;
+      const done = function () { toast('已复制 · ' + text); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(fallback);
+      } else { fallback(); }
+      function fallback() {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); }
+        catch (e) { toast('复制失败，请手动选择：' + text); }
+        document.body.removeChild(ta);
+      }
+    });
+  }
+
+  /* ================================================================
+     启动
+     ================================================================ */
+  function init() {
+    applyProfile();
+    buildMarquee();
+    initProgress();
+    initReveal();
+    initNavState();
+    initCopy();
+
+    if (typeof spine === 'undefined' || !spine.SpinePlayer) {
+      $$('.player-loading').forEach(function (el) {
+        el.innerHTML = '<span class="err">Spine 运行时加载失败<br>请检查网络或 CDN 访问</span>';
+      });
+      console.error('[Spine] window.spine 未就绪');
+      return;
+    }
+    bootHero();
+    bootWorks();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

@@ -2,12 +2,14 @@ name: Publish portfolio bundle
 on:
   push:
     paths:
-      - bundle-a.zip
-      - bundle-b.zip
+      - "bundle-*.zip"
       - site.zip
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: publish-bundle
+  cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -16,12 +18,12 @@ jobs:
       - name: Extract bundles
         run: |
           rm -f site.zip
-          for f in bundle-a.zip bundle-b.zip; do
+          for f in bundle-*.zip; do
             if [ -f "$f" ]; then unzip -o "$f" -d .; fi
           done
       - name: Commit extracted files
         run: |
-          rm -f bundle-a.zip bundle-b.zip site.zip
+          rm -f bundle-*.zip site.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
